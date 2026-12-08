@@ -7,7 +7,7 @@ A local walkthrough of agent payments with Link Agent Wallet. It runs both sides
 
 Each step in the UI shows the exact `link-cli` command or API call and the raw response. Test mode only.
 
-For internal use. Link Agent Wallet requires a Link account that supports agent payments (see [Enable agents to spend](https://docs.stripe.com/agentic-commerce/link-agent-wallet/use-link-wallet-pay-online)).
+Link Agent Wallet requires a Link account that supports agent payments (see [Enable agents to spend](https://docs.stripe.com/agentic-commerce/link-agent-wallet/use-link-wallet-pay-online)).
 
 ## Prerequisites
 
