@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Link Agent Wallet: Shared Payment Token</title>
+<style>
+  :root {
+    --blurple: #635bff;
+    --blurple-dark: #4b44d6;
+    --slate: #0a2540;
+    --dark-gray: #425466;
+    --light-gray: #f6f9fc;
+    --slate-200: #e3e8ee;
+    --slate-300: #c1c9d2;
+    --slate-500: #8898aa;
+    --good: #0e7a4f;
+    --warn: #9a5b00;
+    --bad: #c0123c;
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --mono: 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: var(--sans);
+    color: var(--dark-gray);
+    background: #fff;
+    margin: 0;
+    padding: 56px 24px 96px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 760px; margin: 0 auto; }
+  code { font-family: var(--mono); font-size: 0.92em; color: var(--slate); background: var(--light-gray); padding: 1px 5px; }
+
+  /* Header */
+  .eyebrow { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--blurple); margin: 0 0 10px; }
+  .badge-test { font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; padding: 2px 7px; border-radius: 2px; background: #fdf3dc; color: var(--warn); }
+  h1 { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; color: var(--slate); margin: 0 0 10px; }
+  .lede { margin: 0; font-size: 15px; max-width: 620px; }
+
+  /* Status line */
+  .status { display: flex; align-items: flex-start; gap: 10px; margin: 28px 0 8px; padding: 12px 0; border-top: 1px solid var(--slate-200); border-bottom: 1px solid var(--slate-200); font-size: 13.5px; }
+  .status .dot { width: 8px; height: 8px; margin-top: 6px; background: var(--slate-500); flex-shrink: 0; }
+  .status.ok .dot { background: var(--good); }
+  .status.bad .dot { background: var(--bad); }
+  .status ul { margin: 6px 0 0 18px; padding: 0; }
+  .status > div { min-width: 0; flex: 1; }
+  .status-title { font-weight: 600; color: var(--slate); margin-bottom: 6px; }
+  .status dl { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 16px; margin: 0; }
+  .status dt { color: var(--slate-500); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 2px; }
+  .status dd { margin: 0; font-family: var(--mono); font-size: 13px; color: var(--slate); overflow-wrap: anywhere; }
+  .status dd.plain { font-family: var(--sans); font-size: 13.5px; }
+  .status b { color: var(--slate); font-weight: 600; }
+
+  /* Steps */
+  ol.steps { list-style: none; margin: 0; padding: 0; }
+  .step { display: grid; grid-template-columns: 56px minmax(0, 1fr); padding: 32px 0; border-bottom: 1px solid var(--slate-200); transition: opacity 0.15s; }
+  .step:last-child { border-bottom: none; }
+  .step > div { min-width: 0; }
+  .step[inert] { opacity: 0.35; }
+  .step-num { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--slate-500); padding-top: 3px; }
+  .step.active .step-num { color: var(--blurple); }
+  .step h2 { font-size: 17px; font-weight: 600; color: var(--slate); margin: 0 0 4px; letter-spacing: -0.005em; }
+  .step-desc { margin: 0 0 18px; font-size: 14px; max-width: 600px; }
+
+  /* Form */
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--slate); margin: 14px 0 6px; }
+  input, textarea {
+    width: 100%; padding: 9px 11px; font-size: 14px; font-family: inherit; color: var(--slate);
+    background: var(--light-gray); border: 1px solid var(--slate-200); border-radius: 3px;
+  }
+  textarea { min-height: 72px; resize: vertical; }
+  input:focus-visible, textarea:focus-visible { outline: 2px solid var(--blurple); outline-offset: -1px; background: #fff; }
+
+  /* Buttons */
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+  button {
+    font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    padding: 9px 16px; border-radius: 3px; border: 1px solid var(--blurple);
+    background: var(--blurple); color: #fff;
+  }
+  button:hover:not(:disabled) { background: var(--blurple-dark); border-color: var(--blurple-dark); }
+  button.secondary { background: #fff; color: var(--slate); border-color: var(--slate-300); }
+  button.secondary:hover:not(:disabled) { background: var(--light-gray); border-color: var(--slate-500); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--blurple); outline-offset: 2px; }
+
+  /* Results */
+  .result { display: none; margin-top: 22px; }
+  .result.show { display: block; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 16px; font-size: 13.5px; padding: 12px 0; border-top: 1px solid var(--slate-200); }
+  .kv dt { color: var(--slate-500); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 2px; }
+  .kv dd { margin: 0; font-family: var(--mono); font-size: 13px; color: var(--slate); word-break: break-all; }
+  .kv dd a { font-family: var(--sans); font-size: 13.5px; font-weight: 600; color: var(--blurple); text-decoration: none; border-bottom: 1px solid currentColor; }
+  .kv dd a:hover { color: var(--blurple-dark); }
+  .cmd { background: var(--slate); color: #d6e0ee; font-family: var(--mono); font-size: 12px; padding: 10px 14px; border-radius: 3px; margin: 12px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cmd::before { content: "$ "; color: #8f88ff; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; font-size: 12.5px; color: var(--slate-500); }
+  pre.json { background: var(--light-gray); border: 1px solid var(--slate-200); border-radius: 3px; padding: 12px 14px; font-family: var(--mono); font-size: 12px; color: var(--slate); margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow-y: auto; }
+  .tag { display: inline-block; font-family: var(--sans); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .tag.created, .tag.pending_approval { background: #fdf3dc; color: var(--warn); }
+  .tag.approved, .tag.succeeded { background: #dff5ea; color: var(--good); }
+  .tag.denied, .tag.expired, .tag.failed { background: #fde4ea; color: var(--bad); }
+  a.link-btn { display: inline-block; margin-top: 12px; color: var(--blurple); font-weight: 600; font-size: 13.5px; text-decoration: none; border-bottom: 1px solid currentColor; }
+  a.link-btn:hover { color: var(--blurple-dark); }
+  .note { color: var(--slate-500); font-size: 12.5px; margin: 8px 0 0; }
+  .error { color: var(--bad); font-size: 13.5px; margin-top: 12px; }
+
+  @media (max-width: 560px) {
+    body { padding: 32px 16px 64px; }
+    .step { grid-template-columns: 36px minmax(0, 1fr); }
+    .kv { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Shared Payment Token <span class="badge-test">Test mode</span></p>
+    <h1>Link Agent Wallet</h1>
+    <p class="lede">The agent requests a spend, the buyer approves in Link, and the seller redeems the token on a Stripe sandbox.</p>
+  </header>
+
+  <div class="status" id="banner" role="status"><span class="dot"></span><div>Checking setup…</div></div>
+
+  <ol class="steps">
+    <li class="step" id="step1" inert>
+      <span class="step-num">01</span>
+      <div>
+        <h2>Agent creates a SpendRequest</h2>
+        <p class="step-desc">The agent states the amount and the reason, and asks for a Shared Payment Token scoped to the seller's Stripe profile. Link then asks the buyer for approval and returns an approval link.</p>
+        <label for="amount">Amount (USD)</label>
+        <input id="amount" type="number" step="0.01" value="5.00" />
+        <label for="context">Context (minimum 100 characters. The buyer reads this when approving.)</label>
+        <textarea id="context">Buying a coffee to demonstrate the Link Agent Wallet spend request flow for an internal Stripe walkthrough. No real purchase is completed.</textarea>
+        <div class="actions"><button id="btnCreate">Create SpendRequest</button></div>
+        <div class="result" id="result1"></div>
+      </div>
+    </li>
+
+    <li class="step" id="step2" inert>
+      <span class="step-num">02</span>
+      <div>
+        <h2>Buyer approves via Link app</h2>
+        <p class="step-desc">The buyer reviews the amount and the reason in the Link app, then approves.</p>
+        <p class="note">No Link app? Use the approval link above.</p>
+      </div>
+    </li>
+
+    <li class="step" id="step3" inert>
+      <span class="step-num">03</span>
+      <div>
+        <h2>Agent checks status and retrieves token</h2>
+        <p class="step-desc">Once the buyer approves, Link returns a Shared Payment Token. It holds no card number.</p>
+        <div class="actions">
+          <button id="btnRetrieve">Check status</button>
+          <button id="btnPoll" class="secondary">Start auto-polling (every 3s)</button>
+        </div>
+        <p class="note" id="pollNote"></p>
+        <div class="result" id="result3"></div>
+      </div>
+    </li>
+
+    <li class="step" id="step4" inert>
+      <span class="step-num">04</span>
+      <div>
+        <h2>Seller redeems the token on Stripe</h2>
+        <p class="step-desc">The agent sends the token to the seller. The seller's backend creates a PaymentIntent with <code>payment_method_data[shared_payment_granted_token]</code>.</p>
+        <div class="actions"><button id="btnCharge">Create PaymentIntent</button></div>
+        <div class="result" id="result4"></div>
+      </div>
+    </li>
+  </ol>
+</main>
+
+<script>
+  let spendRequestId = null;
+  let pollTimer = null;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const first = (p) => (Array.isArray(p) ? p[0] : p);
+  const tag = (s) => `<span class="tag ${esc(s)}">${esc(s)}</span>`;
+  const kv = (rows) => `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>`;
+
+  function activate(id) {
+    const el = $(id);
+    el.classList.add('active');
+    el.removeAttribute('inert');
+  }
+
+  function renderResult(el, res) {
+    el.classList.add('show');
+    // Order: the request (command), the collapsed raw response, then the highlights added by the caller.
+    let html = `<div class="cmd">${esc(res.command)}</div>`;
+    html += `<details><summary>Raw response</summary><pre class="json">${esc(JSON.stringify(res.parsed || res.stdout, null, 2))}</pre></details>`;
+    if (res.exitCode !== 0) {
+      html += `<div class="error">Exit code ${res.exitCode}${res.stderr ? ': ' + esc(res.stderr) : ''}${!res.stderr && res.stdout ? ': ' + esc(res.stdout) : ''}</div>`;
+    }
+    el.innerHTML = html;
+    return first(res.parsed);
+  }
+
+  async function loadConfig() {
+    const cfg = await fetch('/api/config').then(r => r.json());
+    const banner = $('banner');
+    if (cfg.ready) {
+      banner.className = 'status ok';
+      banner.innerHTML = `<span class="dot"></span><div>
+        <dl>
+          <dt>Seller account</dt><dd class="plain">${esc(cfg.stripeAccount.name || '(unnamed)')} (<code>${esc(cfg.stripeAccount.id)}</code>)</dd>
+          <dt>Profile</dt><dd>${esc(cfg.networkId)}</dd>
+          <dt>Buyer Link</dt><dd class="plain">Logged in</dd>
+        </dl></div>`;
+      activate('step1');
+    } else {
+      banner.className = 'status bad';
+      banner.innerHTML = `<span class="dot"></span><div><div class="status-title">Setup incomplete</div>Fix the following, then reload. See the README.<ul>${cfg.missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`;
+    }
+  }
+
+  $('btnCreate').addEventListener('click', async () => {
+    const btn = $('btnCreate');
+    btn.disabled = true; btn.textContent = 'Creating…';
+    const res = await fetch('/api/spend-request/create', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ amountCents: Math.round(parseFloat($('amount').value) * 100), context: $('context').value }),
+    }).then(r => r.json());
+    const el = $('result1');
+    const record = renderResult(el, res);
+    if (record && record.id) {
+      spendRequestId = record.id;
+      const rows = [['SpendRequest ID', esc(record.id)], ['Status', tag(record.status)]];
+      if (record.approval_url) {
+        rows.push(['Approval link', `<a href="${esc(record.approval_url)}" target="_blank" rel="noopener">Open approval link</a>`]);
+      }
+      el.innerHTML += kv(rows);
+      activate('step2');
+      activate('step3');
+    }
+    btn.disabled = false; btn.textContent = 'Create SpendRequest';
+  });
+
+  async function checkStatus() {
+    if (!spendRequestId) return null;
+    const res = await fetch(`/api/spend-request/${spendRequestId}/retrieve`).then(r => r.json());
+    const el = $('result3');
+    const record = renderResult(el, res);
+    if (!record) return null;
+
+    const rows = [['Status', tag(record.status)]];
+    if (record.shared_payment_token) {
+      rows.push(['Shared Payment Token', esc(record.shared_payment_token.id)]);
+      rows.push(['Valid until', esc(record.shared_payment_token.valid_until)]);
+      activate('step4');
+    }
+    el.innerHTML += kv(rows);
+    return record.status;
+  }
+
+  $('btnRetrieve').addEventListener('click', checkStatus);
+
+  $('btnPoll').addEventListener('click', (e) => {
+    const btn = e.target;
+    const note = $('pollNote');
+    if (pollTimer) {
+      clearInterval(pollTimer); pollTimer = null;
+      btn.textContent = 'Start auto-polling (every 3s)'; note.textContent = '';
+      return;
+    }
+    btn.textContent = 'Stop auto-polling';
+    note.textContent = 'Polling every 3s…';
+    pollTimer = setInterval(async () => {
+      const status = await checkStatus();
+      if (status && !['created', 'pending_approval'].includes(status)) {
+        clearInterval(pollTimer); pollTimer = null;
+        btn.textContent = 'Start auto-polling (every 3s)';
+        note.textContent = `Stopped at status: ${status}`;
+      }
+    }, 3000);
+  });
+
+  $('btnCharge').addEventListener('click', async () => {
+    if (!spendRequestId) return;
+    const btn = $('btnCharge');
+    btn.disabled = true; btn.textContent = 'Creating…';
+    const res = await fetch('/api/charge', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id: spendRequestId }),
+    }).then(r => r.json());
+    const el = $('result4');
+    el.classList.add('show');
+    // Same order as the other steps: request, collapsed raw response, then highlights.
+    let html = '';
+    if (res.command) html += `<div class="cmd">${esc(res.command)}</div>`;
+    html += `<details><summary>Raw response</summary><pre class="json">${esc(JSON.stringify(res.raw || res, null, 2))}</pre></details>`;
+    if (res.error) {
+      const e = res.error;
+      const msg = typeof e === 'string' ? e : `${e.code || e.type}: ${e.decline_code ? e.decline_code + ': ' : ''}${e.message}`;
+      html += `<div class="error">${esc(msg)}</div>`;
+    } else {
+      html += kv([
+        ['PaymentIntent', `${esc(res.payment_intent)} ${tag(res.status)}`],
+        ['Amount', `${(res.amount / 100).toFixed(2)} ${esc(res.currency.toUpperCase())}`],
+      ]) + `<a class="link-btn" href="${esc(res.dashboard_url)}" target="_blank" rel="noopener">View in the test Dashboard</a>`;
+    }
+    el.innerHTML = html;
+    btn.disabled = false; btn.textContent = 'Create PaymentIntent';
+  });
+
+  loadConfig();
+</script>
+</body>
+</html>

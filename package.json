@@ -1,0 +1,16 @@
+{
+  "name": "link-wallet-demo",
+  "version": "2.0.0",
+  "description": "Walkthrough of the Link Agent Wallet flow with a Shared Payment Token: create a SpendRequest, get buyer approval in Link, then redeem the token into a PaymentIntent on a Stripe sandbox.",
+  "main": "server.js",
+  "private": true,
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
